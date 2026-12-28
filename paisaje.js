@@ -37,7 +37,7 @@ function atlas(){
   for(let e=0;e<8;e++){
     g.save();g.translate(e*128,0);g.beginPath();g.rect(3,3,122,250);g.clip();   // de costado: 128×256, base abajo
     if(e===COIHUE){palo(64,252,64,70,9,'#4a3a2c');for(const[y,w]of[[190,50],[158,58],[124,54],[92,44],[60,32],[38,18]]){hojas(64-w*.35+r()*8,y,w*.66,19,150,95,38,25);hojas(64+w*.35-r()*8,y-6,w*.66,19,150,95,38,26)}}
-    if(e===LENGA){palo(64,252,64,150,11,'#5a4a3a');palo(64,190,35,120,6,'#5a4a3a');palo(64,180,94,110,6,'#5a4a3a');for(const[x,y,a,b]of[[64,70,46,50],[38,120,34,42],[90,118,34,42],[64,135,46,48],[64,185,38,28]])hojas(x,y,a,b,230,78,44,30,5)}
+    if(e===LENGA){palo(64,252,64,150,11,'#5a4a3a');palo(64,190,35,120,6,'#5a4a3a');palo(64,180,94,110,6,'#5a4a3a');for(const[x,y,a,b]of[[64,70,46,50],[38,120,34,42],[90,118,34,42],[64,135,46,48],[64,185,38,28]])hojas(x,y,a,b,230,82,40,25,5)}
     if(e===CIPRES){palo(64,252,64,30,7,'#5b4334');for(let y=232;y>14;y-=9){const w=8+44*Math.min(1,(y-10)/170)*(y>210?.75:1);hojas(64,y,w,11,70,128,27,22,3.5)}}
     if(e===PINO){palo(64,252,64,20,8,'#4a3628');for(let y=214;y>20;y-=21){const w=7+52*(y-8)/215;for(let i=0;i<150;i++){const q=r()*2-1,x=64+q*w,yy=y+Math.abs(q)*13+(r()-.5)*13;g.fillStyle=tono(140,32,19);g.beginPath();g.ellipse(x,yy,4.5,2.2,q*.6,0,6.283);g.fill()}}}
     if(e===ARBUSTO){for(let i=0;i<70;i++){const q=r()*2-1,x=64+q*56,y=120+Math.abs(q)*70+r()*60;g.strokeStyle=tono(72,42,32);g.lineWidth=2.5;g.beginPath();g.moveTo(64+q*14,252);g.quadraticCurveTo(64+q*26,y-70,x,y);g.stroke();hojas(x,y,13,16,14,80,42,31)}hojas(64,215,46,36,200,88,38,24)}
@@ -48,7 +48,7 @@ function atlas(){
     g.save();g.translate(e*128,256);g.beginPath();g.rect(3,3,122,122);g.clip();   // desde arriba: 128×128
     if(e===SECO){for(let i=0;i<9;i++){const a=i*.7+r(),l=22+r()*36;palo(64,64,64+Math.cos(a)*l,64+Math.sin(a)*l,3,'#a89c8a')}}
     else if(e===PASTO){for(let i=0;i<110;i++){const a=r()*6.283,l=14+r()*44;palo(64,64,64+Math.cos(a)*l,64+Math.sin(a)*l,2,tono(48,38,47,12))}}
-    else{const[h,s,l]=[[95,38,26],[78,44,31],[128,27,23],[140,32,21],[80,42,30],0,0,[90,40,29]][e];
+    else{const[h,s,l]=[[95,38,26],[82,40,26],[128,27,23],[140,32,21],[80,42,30],0,0,[90,40,29]][e];
       for(let i=0;i<13;i++){const a=r()*6.283,q=Math.sqrt(r())*34;hojas(64+Math.cos(a)*q,64+Math.sin(a)*q,26,26,75,h,s,l)}hojas(58,56,18,18,60,h,s,l+8)}
     g.restore()}
   const t=new THREE.CanvasTexture(c);t.flipY=false;t.anisotropy=4;return t}
