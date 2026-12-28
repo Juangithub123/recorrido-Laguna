@@ -236,7 +236,7 @@ function iluminar(){
   const c=mz(1);caja.style.background='#'+c.getHexString();esc.background=c.clone();
   luz.color=mz(2).convertSRGBToLinear();luz.intensity=a[3]+(b[3]-a[3])*f;amb.color=mz(2).convertSRGBToLinear();amb.intensity=(a[4]+(b[4]-a[4])*f)*1.25;
   const y=Math.sin(Math.max(s.alt,1.5)*R),h=Math.hypot(s.e,s.n);const q=Math.cos(Math.max(s.alt,1.5)*R)/h;luz.target.position.set(0,8,0);luz.position.set(s.e*q*120,8+y*120,-s.n*q*120);
-  ren.shadowMap.needsUpdate=true}
+  ren.shadowMap.needsUpdate=true;window.R3?.alSol?.()}
 function ir(nt,deUsuario){
   t=Math.min(DUR,Math.max(0,nt));const q=en(t),s=sol(t),a=Math.max(0,t-150),b=Math.min(DUR,t+150),v=(en(b).d-en(a).d)/(b-a)*3.6;
   $('hora').textContent=hhmm(t);$('alt').textContent=Math.round(q.ele)+' m';$('dist').textContent=(q.d/1000).toFixed(1).replace('.',',')+' km';
@@ -254,7 +254,7 @@ function poner(el,v,oculto){const p=v.clone().project(cam),f=p.z<1&&Math.abs(p.x
 let ant=0,activo=-1;function cuadro(ms){
   requestAnimationFrame(cuadro);const dt=Math.min(.1,(ms-ant)/1000);ant=ms;
   if(andando){ir(t+dt*mult);if(t>=DUR)tocar(false)}
-  ctl.update();if(!sucio||!PT)return;sucio=false;ren.render(esc,cam);poner($('yo'),lugar(t));
+  ctl.update();if(!sucio||!PT)return;sucio=false;R3.antes?.();ren.render(esc,cam);poner($('yo'),lugar(t));
   const ocup=[],orden=activo<0?MOMENTOS:[MOMENTOS[activo],...MOMENTOS.filter((_,i)=>i!==activo)];for(const m of orden){const s=m.v.clone().project(cam),x=(s.x+1)/2*caja.clientWidth,y=(1-s.y)/2*caja.clientHeight,tapa=ocup.some(o=>Math.abs(o[0]-x)<48&&Math.abs(o[1]-y)<26);if(poner(m.pin,m.v,tapa)&&!tapa)ocup.push([x,y])}R3.alDibujar?.(ocup)}
 function tocar(v){if(v&&t>=DUR)ir(0);andando=v;$('play').textContent=v?'Pausar':'Recorrer'}
 function aviso(s){$('aviso').hidden=!s;$('aviso').textContent=s||''}
@@ -283,6 +283,7 @@ R3.momentos=lista=>{                   // reemplaza los que vinieron del servido
   for(const x of lista){const m={...x,h:hhmm(x.t)};armar(m);m.v=lugar(m.t);MOMENTOS.push(m)}
   MOMENTOS.sort((a,b)=>a.t-b.t);for(const m of MOMENTOS){$('momentos').append(m.boton);$('pines').append(m.pin)}
   perfil();ir(t,true)};
+R3.terrenoListo=new Promise(ok=>R3.darTerreno=ok);
 R3.lienzo=ren.domElement;R3.controles=ctl;
 R3.cerca=(x,y)=>{let k=-1,min=28;PT.forEach((v,i)=>{const s=v.clone().project(cam);if(s.z>=1)return;const d=Math.hypot((s.x+1)/2*caja.clientWidth-x,(1-s.y)/2*caja.clientHeight-y);if(d<min){min=d;k=i}});return k<0?null:P[k][3]};
 const obs=new ResizeObserver(()=>{medir();perfil();ir(t,true)});obs.observe(caja);obs.observe(SVG);
@@ -293,12 +294,13 @@ const obs=new ResizeObserver(()=>{medir();perfil();ir(t,true)});obs.observe(caja
   try{await hacerRelieve();$('credito').textContent='Relieve: Terrain Tiles (Mapzen, SRTM / USGS)'}catch(e){ok=false;sinRelieve()}
   trazo();for(const m of MOMENTOS)m.v=lugar(m.t);$('yo').hidden=false;ir(0,true);requestAnimationFrame(cuadro);R3.ok();
   if(!ok){aviso('Acá no se puede descargar el relieve, así que ves solo el trazo del GPS con su altura. La montaña aparece al abrir el archivo HTML en un navegador con internet.');return}
-  try{await ponerSatelite();aviso('')}catch(e){aviso('No se pudo bajar la imagen satelital. Queda el relieve con curvas de nivel.');setTimeout(aviso,6000)}
+  try{await ponerSatelite();aviso('');R3.darTerreno({esc,cam,ren,altura,terreno,img:tex.image,PT,luz,amb,px,pz,K,W,H,ANCHO,sucio:()=>{sucio=true},trazo:()=>({linea,hecho})})}catch(e){aviso('No se pudo bajar la imagen satelital. Queda el relieve con curvas de nivel.');setTimeout(aviso,6000)}
 })();
 }
 </script>
 <script src="config.js?v=3"></script>
 <script src="fotos.js?v=3"></script>
 <script src="momentos.js?v=3"></script>
+<script src="paisaje.js?v=1"></script>
 </body>
 </html>
