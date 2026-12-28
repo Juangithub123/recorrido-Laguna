@@ -36,6 +36,9 @@ button[aria-pressed=true]{background:var(--tinta);color:var(--panel);border-colo
 .pin span{font-style:normal;font-size:14px;font-weight:600;line-height:1;padding:5px 7px 4px;border-radius:5px;background:var(--tinta);color:var(--panel);white-space:nowrap}
 .pin.ya span{background:var(--traza)}
 #yo{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--traza);border:4px solid #fff;box-shadow:0 1px 6px #000a;pointer-events:none}
+/* vista limpia: solo la montaña, el sendero y el punto */
+#escena.limpio :is(#titulo,#pines,#pfotos){display:none}
+@media(max-height:560px){#capas{gap:5px}#capas button{min-height:34px;padding:3px 10px}}
 </style>
 <main id="escena">
   <h1 id="titulo">Bajada del 27 de diciembre</h1>
@@ -44,6 +47,7 @@ button[aria-pressed=true]{background:var(--tinta);color:var(--panel);border-colo
     <button id="b-sat" aria-pressed="true" hidden>Satélite</button>
     <button id="b-seg" aria-pressed="false">Seguir</button>
     <button id="b-todo">Ver todo</button>
+    <button id="b-marcas" aria-pressed="false">Ocultar marcas</button>
     <button id="b-foto" hidden>Sumar fotos</button>
   </div>
   <p id="aviso" role="status">Armando la montaña…</p>
@@ -259,6 +263,9 @@ $('rap').onclick=e=>{mult={120:300,300:900,900:120}[mult];e.target.textContent=m
 $('b-sat').onclick=()=>vista(!terreno.material.map);
 $('b-seg').onclick=e=>{sigue=!sigue;e.target.setAttribute('aria-pressed',sigue);if(sigue){const n=lugar(t),d=cam.position.clone().sub(ctl.target).setLength(16);ctl.target.copy(n);cam.position.copy(n).add(d);sucio=true}};
 $('b-todo').onclick=()=>{sigue=false;$('b-seg').setAttribute('aria-pressed',false);encuadre()};
+const marcas=no=>{$('escena').classList.toggle('limpio',no);const b=$('b-marcas');b.setAttribute('aria-pressed',no);b.textContent=no?'Mostrar marcas':'Ocultar marcas';try{localStorage.setItem('rec-limpio',no?'1':'')}catch{}};
+$('b-marcas').onclick=()=>marcas(!$('escena').classList.contains('limpio'));
+try{if(localStorage.getItem('rec-limpio'))marcas(true)}catch{}
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/^(BUTTON|TEXTAREA)$/.test(e.target.tagName)&&!/^(text|time|password)$/.test(e.target.type)){e.preventDefault();tocar(!andando)}});
 ctl.addEventListener('change',()=>sucio=true);
 for(const m of MOMENTOS){const b=document.createElement('button'),n=document.createElement('b'),s=document.createElement('span');n.textContent=m.h+'  '+m.titulo;s.textContent=m.nota;b.append(n,s);b.onclick=()=>{tocar(false);ir(m.t+1,true)};$('momentos').append(b);
