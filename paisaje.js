@@ -161,12 +161,12 @@ R3.terrenoListo.then(E=>{
       const cr=R[k],cg=G[k],cb=B[k],lum=.3*cr+.59*cg+.11*cb,sd=SD[k],mancha=ruido(x*2.2,z*2.2),m2=ruido(x*.9+40,z*.9);
       const arbol=()=>e>1130?LENGA:e>780?(m2<.82?COIHUE:CIPRES):e>430?(m2+(pend>32?.18:0)<.6?COIHUE:CIPRES):ribera[k]?(m2<.5?ALAMO:COIHUE):(lum<52&&m2>.45?PINO:m2<.3?CIPRES:m2<.42?ALAMO:COIHUE);
       let esp=-1,piedra=0,tam=1;const u=r();
-      if(pend>50){if(u<.08)esp=ARBUSTO;if(r()<.3)piedra=1}
+      if(pend>44){if(u<.1)esp=ARBUSTO;if(r()<.35)piedra=1.3}
       else if(lum<84&&cg>=cr-3){if(u<.9)esp=arbol();else if(u<.96)esp=ARBUSTO}                    // bosque
       else if(lum<84){if(u<(e>900?.2:.45))esp=ARBUSTO;else if(u<.55&&e<=900)esp=CIPRES;if(e>900&&r()<.14)piedra=1}
       else if(cg>cr+9){if(sd<11){if(u<.22*mancha+.04){esp=PASTO}}else{if(u<.3)esp=arbol();else if(u<.6)esp=ARBUSTO}}  // chacra o matorral verde
       else if(cg>cr-2&&e<1100&&(e>430||sd>14)){if(u<.3)esp=ARBUSTO;else if(u<.4)esp=arbol();else if(u<.45&&e>430)esp=SECO}
-      else if(e>1080){if(u<mancha*.55)esp=PASTO;else if(u>.975){esp=ARBUSTO;tam=.6}if(r()<.04+(m2>.55?.1:0))piedra=1}      // roca de la cumbre
+      else if(e>1080){if(u<mancha*.55)esp=PASTO;else if(u>.975){esp=ARBUSTO;tam=.6}if(r()<.14+(m2>.55?.22:0))piedra=1.4}   // roca de la cumbre
       else if(e<430){if(ribera[k]){if(r()<.12)piedra=.5;else if(u<.04)esp=ARBUSTO}else if(sd>24&&u<.07)esp=arbol();else if(u<.04*mancha)esp=PASTO}
       else{if(u<.3)esp=SECO;else if(u<.3+.3*mancha)esp=ARBUSTO;else if(u>.985)esp=CIPRES;if(r()<.05)piedra=.8}            // zona quemada
       const losa=T[Math.min(nz-1,(z+H/2)/LOSA|0)*nx+Math.min(nx-1,(x+W/2)/LOSA|0)];
@@ -236,7 +236,7 @@ vec3 gr=sign(det)*(dFdx(relieveG)*r1+dFdy(relieveG)*r2);normal=normalize(abs(det
       for(let i=0;i<l.length;i++){const j=(i+1)%l.length;ind.push(o,m[j],m[i],m[i],m[j],b[i],b[i],m[j],b[j])}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeVertexNormals();
     const nor=g.attributes.normal;for(let i=0;i<nor.count;i++)if(nor.getY(i)<0)nor.setXYZ(i,-nor.getX(i),-nor.getY(i),-nor.getZ(i));
-    const mat=new THREE.MeshPhongMaterial({color:new THREE.Color('#2f6a70').convertSRGBToLinear(),specular:0xaab4b8,shininess:70,normalMap:olas(),normalScale:new THREE.Vector2(.45,.45),transparent:true,opacity:.9,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+    const mat=new THREE.MeshPhongMaterial({color:new THREE.Color('#2f6a70').convertSRGBToLinear(),specular:0x59666c,shininess:110,normalMap:olas(),normalScale:new THREE.Vector2(.45,.45),transparent:true,opacity:.9,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
     const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.renderOrder=1;return m}
 
   /* ───── Armado ───── */
