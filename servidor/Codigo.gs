@@ -1,4 +1,4 @@
-// Recorrido de montaña · servidor de fotos y videos (Google Apps Script)
+// Recorrido de montaña · servidor de fotos, videos y momentos (Google Apps Script)
 // Mismo sistema que el Fotolog FAA: la página manda los archivos ya comprimidos y este script los guarda en este Drive.
 //
 // INSTALAR (una sola vez): elegir la función "instalar" arriba, tocar Ejecutar y aceptar los permisos.
@@ -17,6 +17,7 @@ var CONF = {
   maxFotoKB: 1100,
   maxVideoMB: 25,       // Apps Script no recibe pedidos de más de 50 MB
   total: 1500,
+  momentos: 300,
   porVuelta: 6          // archivos sueltos de la carpeta que revisa cada vez
 };
 var COLS = ['ID', 'Subido', 'Quién', 'Archivo', 'Tipo', 'Hora (UTC)', 'Latitud', 'Longitud', 'Texto', 'Estado', 'Token', 'Origen'];
@@ -43,7 +44,7 @@ function doPost(e) {
   var out;
   try {
     var b = JSON.parse(e.postData.contents);
-    out = b.op === 'subir' ? subir(b) : b.op === 'editar' ? editar(b) : { ok: false, err: 'op' };
+    out = b.op === 'subir' ? subir(b) : b.op === 'editar' ? editar(b) : b.op === 'momento' ? momento(b) : { ok: false, err: 'op' };
   } catch (err) { out = { ok: false, err: 'script: ' + (err && err.message ? err.message : String(err)) }; }
   return json(out);
 }
@@ -117,14 +118,18 @@ function subir(b) {
   return { ok: true, id: id };
 }
 function estado(q) {
-  var f = q.token && filas().filter(function (x) { return x.tok === String(q.token); })[0];
+  var igual = function (x) { return x.tok === String(q.token); };
+  var f = q.token && (filas().filter(igual)[0] || momentos().filter(igual)[0]);
   return f ? { ok: true, id: f.id } : { ok: false, err: 'no' };
 }
 
 // ---------- Lista ----------
 function lista() {
   try { repasar(); } catch (e) { Logger.log(e); }
-  return { ok: true, fotos: filas().filter(function (f) { return f.st === 'ok'; }).map(function (f) {
+  var ms = momentos().filter(function (m) { return m.st === 'ok'; }).map(function (m) {
+    return { id: m.id, n: m.n, hora: m.hora, titulo: m.titulo, nota: m.nota };
+  });
+  return { ok: true, momentos: ms, fotos: filas().filter(function (f) { return f.st === 'ok'; }).map(function (f) {
     return { id: f.id, n: f.n, file: f.file, tipo: f.tipo, hora: f.hora, lat: f.lat, lon: f.lon, txt: f.txt };
   }) };
 }
@@ -140,6 +145,44 @@ function editar(q) {
     if (q.texto !== undefined) sh.getRange(f.fila, 9).setValue(texto(q.texto, 200));
     if (q.ocultar) sh.getRange(f.fila, 10).setValue('oculta');
     return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
+// ---------- Momentos ----------
+function hojaMomentos() {
+  var ss = libro(), sh = ss.getSheetByName('momentos');
+  if (!sh) { sh = ss.insertSheet('momentos'); sh.appendRow(['ID', 'Subido', 'Quién', 'Hora (UTC)', 'Título', 'Nota', 'Estado', 'Token']); sh.setFrozenRows(1); }
+  return sh;
+}
+function momentos() {
+  return hojaMomentos().getDataRange().getValues().slice(1).map(function (f, i) {
+    return { id: String(f[0]), n: String(f[2]), hora: f[3] ? new Date(f[3]).getTime() : null, titulo: String(f[4]), nota: String(f[5]), st: String(f[6] || 'ok'), tok: String(f[7] || ''), fila: i + 2 };
+  }).filter(function (m) { return m.id && m.hora; });
+}
+// el apóstrofo hace que la planilla guarde como texto algo como "17:05" en vez de convertirlo
+function comoTexto(s, n) { var t = texto(s, n); return t ? "'" + t : ''; }
+// sin id: crea; con id: cambia o borra (la fila queda, marcada como oculta)
+function momento(q) {
+  if (!vale(q.codigo)) return { ok: false, err: 'codigo' };
+  if (!q.ocultar && !texto(q.titulo, 40)) return { ok: false, err: 'titulo' };
+  if (!q.ocultar && !fecha(q.hora)) return { ok: false, err: 'hora' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, err: 'ocupado' };
+  try {
+    var sh = hojaMomentos(), todos = momentos();
+    if (q.id) {
+      var m = todos.filter(function (x) { return x.id === q.id; })[0];
+      if (!m) return { ok: false, err: 'no' };
+      if (q.ocultar) sh.getRange(m.fila, 7).setValue('oculto');
+      else sh.getRange(m.fila, 4, 1, 3).setValues([[fecha(q.hora), comoTexto(q.titulo, 40), comoTexto(q.nota, 120)]]);
+      return { ok: true, id: m.id };
+    }
+    var tok = texto(q.token, 24), ya = tok && todos.filter(function (x) { return x.tok === tok; })[0];
+    if (ya) return { ok: true, id: ya.id };
+    if (todos.length >= CONF.momentos) return { ok: false, err: 'lleno' };
+    var id = nuevoId();
+    sh.appendRow([id, new Date(), comoTexto(q.quien, 20), fecha(q.hora), comoTexto(q.titulo, 40), comoTexto(q.nota, 120), 'ok', tok]);
+    return { ok: true, id: id };
   } finally { lock.releaseLock(); }
 }
 

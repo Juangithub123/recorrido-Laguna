@@ -4,6 +4,7 @@ Página con el recorrido GPS sobre el relieve 3D, una línea de tiempo y las fot
 
 - `index.html`: la montaña, el trazo y la línea de tiempo. Los momentos están en la lista `MOMENTOS`.
 - `fotos.js` y `fotos.css`: subir, ubicar y mostrar las fotos.
+- `momentos.js`: tocar el sendero y cargar momentos, que quedan en la pestaña `momentos` de la planilla.
 - `config.js`: dirección del Apps Script (termina en `/exec`).
 - `servidor/`: el Apps Script que guarda todo en Google Drive.
 
