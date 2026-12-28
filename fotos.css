@@ -9,9 +9,13 @@
 .pf b{position:absolute;right:-8px;top:-8px;min-width:20px;height:20px;border-radius:10px;background:var(--traza);color:#1b0c05;font-size:13px;line-height:21px;text-align:center;padding:0 5px}
 #visor,#subir{position:fixed;inset:0;z-index:20;background:#0b1511;display:flex;flex-direction:column}
 #visor[hidden],#subir[hidden],#fotos[hidden]{display:none}
-#vcaja{flex:1;min-height:0;display:grid;place-items:center;padding:12px}
-#vcaja img,#vcaja iframe{max-width:100%;max-height:100%;border:0;border-radius:4px}
-#vcaja iframe{width:min(100%,1000px);height:100%}
+#vcaja{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#vm,#vp{position:absolute;inset:0}#vp[hidden]{display:none}
+#vm img,#vm iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;object-fit:contain;-webkit-user-drag:none;-webkit-touch-callout:none}
+#vcaja.mueve{cursor:grab}#vcaja.mueve:active{cursor:grabbing}
+#vz{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+#vz button{min-width:44px;min-height:40px;background:#0b1511cc}#vz button:disabled{opacity:.4}
+#z-m,#z-M{font-size:22px;line-height:1}
 #vpie{padding:8px 16px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #vtxt{flex:1 1 220px;overflow-wrap:anywhere}#vtxt span{color:var(--suave)}
 #subir form{width:min(620px,100%);margin:0 auto;padding:18px 16px;display:grid;gap:14px;overflow-y:auto}

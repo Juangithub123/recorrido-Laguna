@@ -115,21 +115,54 @@ R3.alMover=t=>{let k=-1;F.forEach((f,i)=>{if(f.u&&Math.abs(tt(f)-t)<150&&(k<0||M
 
 /* ── Visor ── */
 const visor=document.createElement('div');visor.id='visor';visor.hidden=true;visor.setAttribute('role','dialog');visor.setAttribute('aria-label','Foto');
-visor.innerHTML='<div id="vcaja"></div><div id="vpie"><div id="vtxt"></div><button id="v-a">Anterior</button><button id="v-s">Siguiente</button><button id="v-u">Ubicar acá</button><button id="v-o">Ocultar</button><button id="v-x" class="va">Cerrar</button></div>';document.body.append(visor);
+visor.innerHTML='<div id="vcaja"><div id="vm"></div><div id="vp" hidden></div><div id="vz"><button id="z-m" aria-label="Alejar">−</button><button id="z-0" aria-label="Ajustar a la pantalla">Ajustar</button><button id="z-M" aria-label="Acercar">+</button></div></div><div id="vpie"><div id="vtxt"></div><button id="v-a">Anterior</button><button id="v-s">Siguiente</button><button id="v-u">Ubicar acá</button><button id="v-o">Ocultar</button><button id="v-x" class="va">Cerrar</button></div>';document.body.append(visor);
+
+/* zoom: z = aumento sobre "entra entera en la pantalla"; (dx,dy) = corrimiento desde el centro */
+let z=1,dx=0,dy=0,medio=null,fina='';
+const caja=$('vcaja');
+function aplicar(){
+  if(!medio)return;const W=caja.clientWidth,H=caja.clientHeight,r=medio.naturalWidth?medio.naturalWidth/medio.naturalHeight:W/H,an=Math.min(W,H*r),al=an/r;
+  z=Math.min(8,Math.max(1,z));const mx=Math.max(0,(an*z-W)/2),my=Math.max(0,(al*z-H)/2);dx=Math.min(mx,Math.max(-mx,dx));dy=Math.min(my,Math.max(-my,dy));
+  medio.style.transform=`translate(${dx}px,${dy}px) scale(${z})`;caja.classList.toggle('mueve',z>1);$('vp').hidden=!(z>1&&medio.tagName==='IFRAME');
+  $('z-m').disabled=$('z-0').disabled=z===1;$('z-M').disabled=z===8;
+  if(z>1.4&&fina){const g=new Image(),m=medio,u=fina;fina='';g.referrerPolicy='no-referrer';g.onload=()=>{if(medio===m){m.src=u}};g.src=u}}   // al acercar, pide la versión más grande
+const centro=(x,y)=>{const r=caja.getBoundingClientRect();return[x-r.left-r.width/2,y-r.top-r.height/2]};
+function acercar(f,x=0,y=0){const n=Math.min(8,Math.max(1,z*f)),k=n/z;dx=x-(x-dx)*k;dy=y-(y-dy)*k;z=n;aplicar()}   // deja quieto el punto (x,y)
+const dedos=new Map();let ini=null,toque={t:0,x:0,y:0};
+caja.addEventListener('pointerdown',e=>{if(e.button>0||e.target.closest('#vz'))return;e.preventDefault();caja.setPointerCapture(e.pointerId);dedos.set(e.pointerId,[e.clientX,e.clientY]);ini=dedos.size===1?{x:e.clientX,y:e.clientY,varios:false}:{...ini,varios:true}});
+caja.addEventListener('pointermove',e=>{const a=dedos.get(e.pointerId);if(!a)return;const n=[e.clientX,e.clientY];
+  if(dedos.size===1){if(z>1){dx+=n[0]-a[0];dy+=n[1]-a[1];aplicar()}}
+  else{const[o]=[...dedos].filter(([k])=>k!==e.pointerId).map(v=>v[1]),d0=Math.hypot(a[0]-o[0],a[1]-o[1]),d1=Math.hypot(n[0]-o[0],n[1]-o[1]);
+    dx+=(n[0]-a[0])/2;dy+=(n[1]-a[1])/2;if(d0)acercar(d1/d0,...centro((n[0]+o[0])/2,(n[1]+o[1])/2))}
+  dedos.set(e.pointerId,n)});
+function soltar(e){
+  if(!dedos.delete(e.pointerId)||dedos.size||!ini||e.type==='pointercancel'||ini.varios)return;
+  const mx=e.clientX-ini.x,my=e.clientY-ini.y;
+  if(Math.hypot(mx,my)<10){const ya=Date.now();
+    if(ya-toque.t<350&&Math.hypot(e.clientX-toque.x,e.clientY-toque.y)<40){toque.t=0;if(z>1){z=1;aplicar()}else acercar(2.5,...centro(e.clientX,e.clientY))}
+    else toque={t:ya,x:e.clientX,y:e.clientY}}
+  else if(z===1&&Math.abs(mx)>60&&Math.abs(mx)>Math.abs(my)*1.5)abrir(vista+(mx<0?1:-1))}   // deslizar pasa a la otra
+caja.addEventListener('pointerup',soltar);caja.addEventListener('pointercancel',soltar);
+caja.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY*(e.deltaMode===1?33:1);acercar(Math.exp(-d*(e.ctrlKey?.01:.002)),...centro(e.clientX,e.clientY))},{passive:false});
+$('z-M').onclick=()=>acercar(1.6);$('z-m').onclick=()=>acercar(1/1.6);$('z-0').onclick=()=>{z=1;aplicar()};
+addEventListener('resize',()=>{if(!visor.hidden)aplicar()});
+
 function abrir(i){
-  if(!F.length)return;const antes=R3.ahora();vista=(i+F.length)%F.length;const f=F[vista],c=$('vcaja');visor.hidden=false;c.textContent='';
-  if(f.tipo==='video'){const e=document.createElement('iframe');e.src=`https://drive.google.com/file/d/${encodeURIComponent(f.file)}/preview`;e.allow='autoplay; fullscreen';e.title='Video';c.append(e)}
-  else{const e=new Image();e.alt=f.txt||'Foto del recorrido';e.referrerPolicy='no-referrer';e.src=mini(f.file,1600);c.append(e)}
+  if(!F.length)return;const antes=R3.ahora();vista=(i+F.length)%F.length;const f=F[vista],c=$('vm');visor.hidden=false;c.textContent='';
+  z=1;dx=dy=0;dedos.clear();fina='';
+  if(f.tipo==='video'){const e=medio=document.createElement('iframe');e.src=`https://drive.google.com/file/d/${encodeURIComponent(f.file)}/preview`;e.allow='autoplay; fullscreen';e.allowFullscreen=true;e.title='Video';c.append(e)}
+  else{const e=medio=new Image();e.alt=f.txt||'Foto del recorrido';e.draggable=false;e.referrerPolicy='no-referrer';e.onload=aplicar;fina=mini(f.file,4096);e.src=mini(f.file,2048);c.append(e)}
+  aplicar();
   const x=$('vtxt');x.textContent='';const b=document.createElement('b'),s=document.createElement('span');
   b.textContent=f.u?`${R3.hhmm(f.u.t)} · ${Math.round(R3.en(tt(f)).ele)} m`:'Sin hora';s.textContent=[f.u?.nota,f.n&&'por '+f.n].filter(Boolean).map(v=>' · '+v).join('')+(f.txt?' — '+f.txt:'');x.append(b,s);
   if(f.u&&!f.u.lejos)R3.ir(tt(f));
   const puede=!!guarda.get('codigo');$('v-o').hidden=!puede;$('v-u').hidden=!puede||!!f.u;$('v-u').textContent='Ubicar a las '+R3.hhmm(antes);$('v-u').dataset.t=antes;$('v-x').focus()}
-const cerrar=()=>{visor.hidden=true;$('vcaja').textContent=''};
+const cerrar=()=>{visor.hidden=true;medio=null;$('vm').textContent=''};
 $('v-x').onclick=cerrar;$('v-a').onclick=()=>abrir(vista-1);$('v-s').onclick=()=>abrir(vista+1);
 async function editar(q){const x=$('vtxt');try{await mandar({op:'editar',id:F[vista].id,codigo:guarda.get('codigo'),...q});cerrar();cargar().catch(()=>{})}catch(e){x.textContent=e.message==='red'?'No se pudo guardar. Revisá la conexión.':ERR[e.message]||e.message}}
 $('v-u').onclick=e=>editar({hora:(R3.T0+ +e.target.dataset.t)*1000});
 let seguro=0;$('v-o').onclick=e=>{if(Date.now()-seguro<4000){e.target.textContent='Ocultar';editar({ocultar:1})}else{seguro=Date.now();e.target.textContent='¿Seguro?';setTimeout(()=>e.target.textContent='Ocultar',4000)}};
-addEventListener('keydown',e=>{if(visor.hidden)return;if(e.key==='Escape')cerrar();if(e.key==='ArrowLeft')abrir(vista-1);if(e.key==='ArrowRight')abrir(vista+1)});
+addEventListener('keydown',e=>{if(visor.hidden)return;if(e.key==='Escape')cerrar();if(e.key==='ArrowLeft')abrir(vista-1);if(e.key==='ArrowRight')abrir(vista+1);if(e.key==='+'||e.key==='=')acercar(1.6);if(e.key==='-')acercar(1/1.6);if(e.key==='0'){z=1;aplicar()}});
 
 /* ── Achicar ── */
 const a64=b=>new Promise((ok,mal)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=mal;r.readAsDataURL(b)});
