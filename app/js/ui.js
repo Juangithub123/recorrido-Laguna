@@ -1,0 +1,21 @@
+/* Piezas chicas de interfaz */
+import{ico,icoEl}from'./iconos.js';
+export const $=i=>document.getElementById(i);
+export function h(t,p={},...hijos){const[n,...c]=t.split('.'),e=document.createElement(n);if(c.length)e.className=c.join(' ');
+  for(const[k,v]of Object.entries(p||{})){if(v==null||v===false)continue;if(k.startsWith('on'))e[k]=v;else if(k==='ico')e.append(icoEl(v));else if(k in e&&typeof v!=='string')e[k]=v;else if(k==='value')e.value=v;else e.setAttribute(k,v===true?'':v)}
+  for(const x of hijos.flat())if(x!=null&&x!==false)e.append(x);return e}
+export function avisar(txt,accion,alTocar,seg=5){const d=h('div',{},h('span',{},txt));const fuera=()=>d.remove();if(accion)d.append(h('button',{type:'button',onclick:()=>{fuera();alTocar()}},accion));$('avisos').append(d);while($('avisos').children.length>3)$('avisos').firstChild.remove();if(seg)setTimeout(fuera,seg*1000);return fuera}
+export const poner=(e,...x)=>e.replaceChildren(...x.filter(v=>v!=null&&v!==false));
+/* Diálogo: devuelve una promesa con lo que se pasa a cerrar() */
+export function dialogo(armar,{ancho=false}={}){return new Promise(ok=>{const d=$('dlg');if(d.open)d.close();d.className=ancho?'ancho':'';d.textContent='';let v;const cerrar=x=>{v=x;d.close()};poner(d,...[].concat(armar(cerrar)));d.onclose=()=>{d.onclose=null;ok(v)};d.onclick=e=>{if(e.target===d&&e.offsetX>=0&&(e.offsetY<0||e.offsetY>d.clientHeight||e.offsetX>d.clientWidth))cerrar()};d.showModal()})}
+export const preguntar=(titulo,texto,si,{mal=false,no='Cancelar'}={})=>dialogo(c=>[h('h2',{},titulo),h('p',{},texto),h('div.fila.pie',{},h('button',{onclick:()=>c(false)},no),h('button.'+(mal?'mal':'fuerte'),{onclick:()=>c(true)},si))]);
+export const llave=(txt,ayuda,v,f)=>h('label.llave',{},h('span',{},txt),h('input',{type:'checkbox',role:'switch',checked:v,onchange:e=>f(e.target.checked)}),ayuda&&h('small',{},ayuda));
+export function rango(txt,v,min,max,paso,fmt,f,ayuda){const o=h('output',{},fmt(v));return h('label.campo',{},txt,o,h('input',{type:'range',min:String(min),max:String(max),step:String(paso),value:String(v),oninput:e=>{o.textContent=fmt(+e.target.value);f(+e.target.value)}}),ayuda&&h('small',{},ayuda))}
+export function opciones(lista,v,f,cl='opc'){const d=h('div.'+cl,{role:'group'});for(const[k,...t]of lista){const b=h('button',{type:'button','aria-pressed':String(k===v),onclick:()=>{for(const x of d.children)x.setAttribute('aria-pressed',String(x===b));f(k)}},...(typeof t[0]==='string'&&t.length===1?[t[0]]:t));d.append(b)}return d}
+export function vestir(){for(const e of document.querySelectorAll('[data-i]')){e.insertAdjacentHTML('afterbegin',ico(e.dataset.i));e.removeAttribute('data-i')}}
+/* Dibuja el perfil de altura. Devuelve la función que ubica un instante en x */
+export function perfil(svg,T,{marcas=[],horas=true,claro=false}={}){
+  const w=svg.clientWidth||svg.parentNode.clientWidth,H=svg.clientHeight,ph=H-(horas?18:4),{min,max}=T.resumen(),r=Math.max(60,max-min),x=t=>t/(T.DUR||1)*w,y=e=>ph-3-(e-min)/r*(ph-18),paso=Math.max(1,Math.floor(T.P.length/900)),pts=T.P.filter((_,i)=>i%paso===0||i===T.P.length-1);
+  const l=pts.map((p,i)=>(i?'L':'M')+x(p[3]).toFixed(1)+' '+y(p[2]).toFixed(1)).join(''),a=l+`L${w} ${ph}L0 ${ph}Z`;let g='';const im=T.P.findIndex(p=>p[2]===max),tope=T.P[im][3]>T.DUR/2;
+  if(horas){const cada=[600,1800,3600,7200,14400,43200,86400,259200].find(s=>x(s)>58)||604800;for(let t=cada-((T.T0+T.huso*60)%cada);t<T.DUR;t+=cada)if(x(t)>16&&x(t)<w-16)g+=`<path d="M${x(t)} 0V${ph}" stroke="var(--linea)"/><text x="${x(t)}" y="${ph+15}" text-anchor="middle">${T.hhmm(t)}</text>`}
+  svg.innerHTML=`${claro?'':`<defs><clipPath id="cp"><rect id="cpr" height="${ph+4}" width="0"/></clipPath></defs>`}${g}<path d="${a}" fill="var(--perfil)"/>${claro?'':`<g clip-path="url(#cp)"><path d="${a}" fill="var(--traza)"/></g>`}${claro?`<path d="${l}" fill="none" stroke="var(--traza)" stroke-width="2.5"/>`:''}<text x="${tope?4:w-4}" y="12" text-anchor="${tope?'start':'end'}">${Math.round(max)} m</text>${marcas.map(t=>`<circle cx="${x(t)}" cy="${y(T.en(t).ele)}" r="4" fill="var(--hoja)" stroke="var(--tinta)" stroke-width="2"/>`).join('')}${horas&&!claro?`<path id="cur" d="M0 0V${ph}" stroke="var(--tinta)" stroke-width="2.5"/>`:''}`;return x}
