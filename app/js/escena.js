@@ -45,7 +45,7 @@ export async function crearEscena(caja,traza,op){
     for(let j=0,k=0;j<=nz;j++)for(let i=0;i<=nx;i++,k++){const e=leer(i/nx,j/nz);Z[k]=e;if(e<min)min=e;if(e>max)max=e}
     const piso=min;for(let k=0;k<Z.length;k++){Z[k]=(Z[k]-piso)*Ky+2;p.setY(k,Z[k])}geo.computeVertexNormals();
     altura=(x,z)=>{const u=Math.min(nx-.001,Math.max(0,(x/W+.5)*nx)),v=Math.min(nz-.001,Math.max(0,(z/H+.5)*nz)),i=u|0,j=v|0,a=u-i,b=v-j,s=nx+1,k=j*s+i;return a+b<=1?Z[k]+(Z[k+1]-Z[k])*a+(Z[k+s]-Z[k])*b:Z[k+s+1]+(Z[k+s]-Z[k+s+1])*(1-a)+(Z[k+1]-Z[k+s+1])*(1-b)};
-    const T=TONOS.dia.map(([a,c])=>[a,new THREE.Color(c[0]/255,c[1]/255,c[2]/255).convertSRGBToLinear()]),col=new Float32Array(p.count*3),q=new THREE.Color();
+    const T=TONOS.dia.map(([a,c])=>[a,new THREE.Color(c[0]/255,c[1]/255,c[2]/255).convertSRGBToLinear().multiplyScalar(.55)]),col=new Float32Array(p.count*3),q=new THREE.Color();
     for(let k=0;k<p.count;k++){const e=(Z[k]-2)/Ky+piso;let i=0;while(i<T.length-2&&e>T[i+1][0])i++;q.copy(T[i][1]).lerp(T[i+1][1],Math.min(1,Math.max(0,(e-T[i][0])/(T[i+1][0]-T[i][0]))));q.toArray(col,k*3)}geo.setAttribute('color',new THREE.BufferAttribute(col,3));
     const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),lado=Math.max(ANCHO,ALTO),[a1,a2]=lado<5000?[20,100]:lado<16000?[50,250]:[100,500];
     const u={curvas:{value:op.curvas/100},rel:{value:op.sombra/100},sat:{value:0},pasoC:{value:new THREE.Vector3(a1*Ky,a2*Ky,2-piso*Ky)}};
@@ -65,7 +65,7 @@ float k=curvas*max(cv(pasoC.x)*.3,cv(pasoC.y)*.65);diffuseColor.rgb=mix(diffuseC
     if(op.hd&&navigator.onLine){m=await mosaico('hd',nivel(lado,FUENTES.hd.max),false,'Bajando la imagen satelital…');if(m.mal>.02)m=null;else{cred.add(FUENTES.hd.cred);cual='hd'}}
     if(!m&&vivo){m=await mosaico('s2',nivel(lado,FUENTES.s2.max),false,'Abriendo la imagen satelital…');if(m.mal>.3)return false;cred.add(FUENTES.s2.cred);cual='s2'}
     if(!vivo||!m)return false;tex=new THREE.CanvasTexture(m.cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=ren.capabilities.getMaxAnisotropy();satelital(true);return true}
-  function satelital(si){if(si&&!tex)return;const m=terreno.material;m.map=si?tex:null;m.vertexColors=!si;m.needsUpdate=true;terreno.userData.sat.value=si?1:0;sucio=true}
+  function satelital(si){if(si&&!tex)return;const m=terreno.material;m.map=si?tex:null;m.vertexColors=!si;m.needsUpdate=true;terreno.userData.sat.value=si?1:0;for(const l of linea||[])l.material.color.set(si?0xffffff:0x17332a);send?.material.color.set(si?0xffe9bd:0x8a2f16);verAgua();sucio=true}
 
   /* ── Trazo: los recorridos muy largos se dibujan con hasta 3000 puntos ── */
   let linea,hecho,PT,QT;
@@ -75,12 +75,13 @@ float k=curvas*max(cv(pasoC.x)*.3,cv(pasoC.y)*.65);diffuseColor.rgb=mix(diffuseC
     const hacer=(color,ancho,o,prof)=>{const g=new THREE.LineGeometry();g.setPositions(pos);const l=new THREE.Line2(g,new THREE.LineMaterial({color,linewidth:ancho,transparent:true,opacity:o,depthTest:prof}));l.renderOrder=prof?2:3;esc.add(l);return l};
     linea=[hacer(0xffffff,2.5,.9,true),hacer(0xffffff,1.5,.35,false)];hecho=[hacer(0xff5a1f,5,1,true),hacer(0xff7a48,2.5,.5,false)];hecho[0].renderOrder=4}
   /* ── Otros recorridos y senderos del mapa, apoyados sobre el relieve ── */
-  let mas=[],send=null;const dentro=(x,z)=>Math.abs(x)<W/2&&Math.abs(z)<H/2;
+  let mas=[],send=null,rios=[];const verAgua=()=>{for(const l of rios)l.visible=verS&&!paisaje?.cfg.on};let verS=true;const dentro=(x,z)=>Math.abs(x)<W/2&&Math.abs(z)<H/2;
   function extras(otros,osm){
     const seg=(l,paso,alto)=>{const s=[];let a=null;for(const[lat,lon]of l){const x=px(lon),z=pz(lat);if(!dentro(x,z)){a=null;continue}if(a){const d=Math.hypot(x-a[0],z-a[1]);if(d<paso)continue;const n=Math.min(40,Math.ceil(d/.5));let u=a;for(let i=1;i<=n;i++){const q=[a[0]+(x-a[0])*i/n,a[1]+(z-a[1])*i/n];s.push(u[0],altura(u[0],u[1])+alto,u[1],q[0],altura(q[0],q[1])+alto,q[1]);u=q}}a=[x,z]}return s};
     const hacer=(s,color,ancho,op)=>{if(!s.length)return null;const g=new THREE.LineSegmentsGeometry();g.setPositions(s);const l=new THREE.LineSegments2(g,new THREE.LineMaterial({color,linewidth:ancho,transparent:true,opacity:op}));l.material.resolution.set(caja.clientWidth,caja.clientHeight);l.renderOrder=1;esc.add(l);return l};
     for(const o of otros){const s=seg(o.p,.12,.07);mas.push(hacer(s,0xffffff,5,.7),hacer(s,o.color,3,1))}mas=mas.filter(Boolean);
-    const t=[];for(const e of osm)if(e.k==='sendero'||e.k==='huella'){const l=[];for(let i=0;i<e.g.length;i+=2)l.push([e.g[i],e.g[i+1]]);t.push(...seg(l,.1,.05))}send=hacer(t,0xffe9bd,1.6,.8);if(t.length)cred.add('Senderos: © OpenStreetMap');sucio=true}
+    const t=[];for(const e of osm)if(e.k==='sendero'||e.k==='huella'){const l=[];for(let i=0;i<e.g.length;i+=2)l.push([e.g[i],e.g[i+1]]);t.push(...seg(l,.1,.05))}send=hacer(t,0xffe9bd,1.6,.8);if(t.length)cred.add('Senderos y agua: © OpenStreetMap');
+    for(const[k,a]of[['rio',3.5],['arroyo',1.8]]){const s=[];for(const e of osm)if(e.k===k){const l=[];for(let i=0;i<e.g.length;i+=2)l.push([e.g[i],e.g[i+1]]);s.push(...seg(l,.05,.05))}const l=hacer(s,0x3f9cc8,a,.95);if(l)rios.push(l)}verAgua();satelital(!!terreno.material.map)}
   const punto=(lat,lon)=>{const x=px(lon),z=pz(lat);return new THREE.Vector3(x,altura(x,z)+.08,z)},lugar=s=>{const q=traza.en(s);return punto(q.lat,q.lon)};
 
   /* ── Luz según la hora ── */
@@ -98,15 +99,15 @@ float k=curvas*max(cv(pasoC.x)*.3,cv(pasoC.y)*.65);diffuseColor.rgb=mix(diffuseC
     const alto=PT.reduce((a,b)=>b.y>a.y?b:a),bajo=PT.reduce((a,b)=>b.y<a.y?b:a),dx=bajo.x-alto.x,dz=bajo.z-alto.z,n=Math.hypot(dx,dz),az=n>2?Math.atan2(dx/n+.15,dz/n+.75):.6;   // desde abajo, mirando la ladera
     const ex=Math.max(8,Math.hypot(mxi(xs)-mn(xs),mxi(zs)-mn(zs))*.5),l=caja.clientWidth/caja.clientHeight||1,r=ex*(l<1?1.9/Math.max(.55,l):1.9)+6;
     ctl.target.copy(c);cam.position.set(c.x+Math.sin(az)*r*.82,c.y+r*.55,c.z+Math.cos(az)*r*.82);ctl.update();sucio=true;return{c,r,az,ex}}
-  function medir(w=caja.clientWidth,h=caja.clientHeight,estilo=true){if(!w||!h)return;ren.setSize(w,h,estilo);cam.aspect=w/h;cam.updateProjectionMatrix();for(const l of[...(linea||[]),...(hecho||[]),...mas,...(send?[send]:[])])l.material.resolution.set(w,h);sucio=true}
+  function medir(w=caja.clientWidth,h=caja.clientHeight,estilo=true){if(!w||!h)return;ren.setSize(w,h,estilo);cam.aspect=w/h;cam.updateProjectionMatrix();for(const l of[...(linea||[]),...(hecho||[]),...mas,...(send?[send]:[]),...rios])l.material.resolution.set(w,h);sucio=true}
   const dibujar=()=>{paisaje?.antes();ren.render(esc,cam)};
   const obs=new ResizeObserver(()=>{if(!S.tomada)medir()});
 
   const S={THREE,esc,cam,ctl,ren,W,H,K,traza,tomada:false,credito:()=>[...cred].join(' · '),ir,ahora:()=>t,encuadre,medir,dibujar,lugar,punto,get altura(){return altura},get PT(){return PT},ensuciar:()=>{sucio=true},satelital,tieneSat:()=>!!tex,cualSat:()=>cual,
     capa(k,v){if(!terreno)return;terreno.userData[k].value=v/100;sucio=true},
     luzFija(alt){fija=alt;ultSol=1e9;iluminar(t);sucio=true},
-    paisaje(cfg){if(!tex)return false;if(!paisaje){if(!cfg.on)return true;paisaje=crearPaisaje({esc,cam,altura,terreno,img:tex.image,PT,luz,amb,px,pz,K,Ky,W,H,movil,osm:op.osm||[],lagunas:op.lagunas,bosque:limite(lat0),sucio:()=>{sucio=true},trazo:()=>({linea,hecho})},{...cfg});if(op.osm?.length)cred.add('Agua: © OpenStreetMap')}Object.assign(paisaje.cfg,cfg);paisaje.aplicar();sucio=true;return true},
-    extras,verExtras(o,s){for(const l of mas)l.visible=o;if(send)send.visible=s;sucio=true},adentro:(lat,lon)=>dentro(px(lon),pz(lat)),
+    paisaje(cfg){if(!tex)return false;if(!paisaje){if(!cfg.on)return true;paisaje=crearPaisaje({esc,cam,altura,terreno,img:tex.image,PT,luz,amb,px,pz,K,Ky,W,H,movil,osm:op.osm||[],lagunas:op.lagunas,bosque:limite(lat0),sucio:()=>{sucio=true},trazo:()=>({linea,hecho})},{...cfg});if(op.osm?.length)cred.add('Senderos y agua: © OpenStreetMap')}Object.assign(paisaje.cfg,cfg);paisaje.aplicar();verAgua();sucio=true;return true},
+    extras,verExtras(o,s){for(const l of mas)l.visible=o;if(send)send.visible=s;verS=s;verAgua();sucio=true},adentro:(lat,lon)=>dentro(px(lon),pz(lat)),
     visible(v){const c=cam.position,n=24;for(let i=1;i<n;i++){const f=i/n,x=v.x+(c.x-v.x)*f,z=v.z+(c.z-v.z)*f;if(!dentro(x,z))break;if(altura(x,z)>v.y+.25+(c.y-v.y)*f)return false}return true},
     sombraYa:()=>paisaje?.yaSombra(),
     proyectar(v){const p=v.clone().project(cam);return[(p.x+1)/2,(1-p.y)/2,p.z<1&&Math.abs(p.x)<1.08&&Math.abs(p.y)<1.08]},
