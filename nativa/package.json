@@ -1,0 +1,1 @@
+{"name":"senderismo-comarcal","version":"1.0.0","private":true,"description":"App Android de Senderismo Comarcal","scripts":{"sync":"cap sync android"},"devDependencies":{"@capacitor/cli":"^8.7.2"},"dependencies":{"@capacitor/android":"^8.7.2","@capacitor/core":"^8.7.2"}}

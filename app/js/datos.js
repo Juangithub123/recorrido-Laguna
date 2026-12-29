@@ -18,7 +18,7 @@ export const nuevoId=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.ran
 export async function borrarProyecto(id){for(const m of await mediosDe(id))await borrar('medios',m.id);await borrar('proyectos',id)}
 export async function guardarProyecto(p){p.modificado=Date.now();await guardar('proyectos',p);return p}
 
-const DEF={tema:'auto',hd:true,base:'topo',base3:'sat',sombra:40,curvas:45,senderos:true,otros:true,desvio:40,cada:30,pantalla:true,sonido:true,original:false,ahorroAuto:true};
+const DEF={tema:'auto',hd:true,base:'topo',base3:'sat',sombra:40,curvas:45,senderos:true,otros:true,desvio:40,cada:30,ritmo:30,pantalla:true,sonido:true,original:false,ahorroAuto:true};
 let aj={...DEF};try{aj={...DEF,...JSON.parse(localStorage.getItem('comarcal-ajustes')||'{}')}}catch{}
 export const ajustes=aj;
 export const ajustar=(k,v)=>{aj[k]=v;try{localStorage.setItem('comarcal-ajustes',JSON.stringify(aj))}catch{}dispatchEvent(new CustomEvent('ajuste',{detail:k}))};

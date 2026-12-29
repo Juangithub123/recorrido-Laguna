@@ -2,6 +2,7 @@
 import{unzip,zip,strToU8,strFromU8}from'../lib/fflate.js';
 import{husoLocal,ponerHoras}from'./geo.js';
 import{nuevoId}from'./datos.js';
+import{N,compartir,descargar}from'./nativo.js';
 const num=s=>{const n=parseFloat(s);return isFinite(n)?n:null},seg=s=>{const t=Date.parse((s||'').trim());return isFinite(t)?t/1000:null};
 const hijos=(e,n)=>[...e.getElementsByTagNameNS('*',n)],txt=(e,n)=>{for(const c of e.children)if(c.localName===n)return c.textContent.trim();return''};
 const limpio=s=>{const d=new DOMParser().parseFromString(s,'text/html');return(d.body.textContent||'').replace(/\s+/g,' ').trim().slice(0,500)};
@@ -88,7 +89,7 @@ export async function aProyecto(p,medios){
   for(const[i,c]of(p.capas||[]).entries()){const a=`capas/${i+1}`;z[a]=[await u8(c.blob),{level:0}];q.capas.push({nombre:c.nombre,caja:c.caja,archivo:a})}
   z['proyecto.json']=strToU8(JSON.stringify(q));if(p.puntos.length)z['recorrido.gpx']=await u8(aGPX(p));
   return new Blob([await comprimir(z)],{type:'application/zip'})}
-export async function entregar(blob,nombre){     // en el teléfono abre "Compartir"; en la PC descarga
+export async function entregar(blob,nombre,como){if(N)return como==='guardar'?descargar(blob,nombre):compartir(blob,nombre);     // en el teléfono abre "Compartir"; en la PC descarga
   const f=new File([blob],nombre,{type:blob.type});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:nombre});return'compartido'}catch(e){if(e.name==='AbortError')return'cancelado'}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return'descargado'}
