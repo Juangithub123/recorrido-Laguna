@@ -63,7 +63,7 @@ export async function preparar(S,o){
 const pausa=()=>new Promise(o=>setTimeout(o));
 async function codificador(w,h,fps,tasa){
   if(!('VideoEncoder'in window))return null;
-  for(const[codec,mux]of[['avc1.640028','avc'],['avc1.4d0028','avc'],['avc1.42e01f','avc'],['avc1.42001f','avc'],['vp09.00.40.08','vp9'],['av01.0.08M.08','av1']])for(const hw of['no-preference','prefer-software']){const c={codec,width:w,height:h,framerate:fps,bitrate:tasa,hardwareAcceleration:hw,...(mux==='avc'&&{avc:{format:'avc'}})};try{if((await VideoEncoder.isConfigSupported(c)).supported)return{c,mux}}catch{}}return null}
+  for(const[codec,mux]of[['avc1.640028','avc'],['avc1.4d0028','avc'],['avc1.42e028','avc'],['avc1.42e01f','avc'],['avc1.42001f','avc'],['vp09.00.40.08','vp9'],['av01.0.08M.08','av1']])for(const hw of['no-preference','prefer-software']){const c={codec,width:w,height:h,framerate:fps,bitrate:tasa,hardwareAcceleration:hw,...(mux==='avc'&&{avc:{format:'avc'}})};try{if((await VideoEncoder.isConfigSupported(c)).supported)return{c,mux}}catch{}}return null}
 export async function grabar(S,o,avance,señal,alPreparar){
   const V=await preparar(S,o),fps=30,N=Math.round(o.segundos*fps),tasa=V.w*V.h>1.5e6?11e6:6e6;alPreparar?.(V.cv);
   try{const K=await codificador(V.w,V.h,fps,tasa);

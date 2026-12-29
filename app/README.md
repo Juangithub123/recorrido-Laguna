@@ -11,5 +11,5 @@ App web instalable para registrar recorridos, llevar mapas sin señal, ubicar fo
 - `sw.js`: hace que abra sin señal.
 
 ## Límites conocidos
-- El navegador corta el GPS con la pantalla bloqueada o con otra app adelante. Para grabar con el teléfono bloqueado hace falta empaquetarla como app nativa.
+- El navegador corta el GPS con la pantalla bloqueada o con otra app adelante. Para grabar con el teléfono bloqueado está la app de Android (carpeta `nativa/`).
 - La imagen de Esri no se puede guardar para usar sin señal (lo prohíben sus condiciones): solo se ve en línea. Sin señal se usa Sentinel-2 cloudless 2024 de EOX, con licencia CC BY-NC-SA 4.0 (uso no comercial, con atribución).
