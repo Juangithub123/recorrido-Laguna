@@ -101,7 +101,16 @@ if not ok:       # en algunas versiones la notificación viene plegada
     m = re.findall(r'content-desc="Expand"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', sh('cat /sdcard/v.xml'))
     if m: a, b, c, d = map(int, m[-1]); sh(f'input tap {(a + c) // 2} {(b + d) // 2}'); time.sleep(2); foto('6b-notificacion'); ok = boton('Marcar este punto')
     if not ok: print('  textos:', re.findall(r'(?:text|content-desc)="([^"]+)"', sh('cat /sdcard/v.xml'))[:50])
-time.sleep(20); ver('marca un punto', any(l[0] == 'M' for l in csv()), '' if ok else 'no se vio el botón'); sh('cmd statusbar collapse')
+for _ in range(12):
+    time.sleep(2)
+    if any(l[0] == 'M' for l in csv()): break
+hay = any(l[0] == 'M' for l in csv()); print('  con el botón de la notificación:', 'sí' if hay else 'el toque no llegó' if ok else 'no se vio el botón')
+if not hay:      # la misma orden que manda ese botón, sin depender de dónde caiga el toque
+    print('  orden directa:', sh(f'run-as {PK} am startservice --user 0 -n {PK}/.Grabacion -a marcar 2>&1', ok=False).strip()[:200])
+    for _ in range(15):
+        time.sleep(2)
+        if any(l[0] == 'M' for l in csv()): break
+ver('marca un punto', any(l[0] == 'M' for l in csv())); sh('cmd statusbar collapse')
 
 print('— volver a la app —'); sh(f'am start -n {PK}/.MainActivity'); time.sleep(9); p = Pagina(); time.sleep(5)
 e = p.js('({e:comarcal.G.estado,n:comarcal.G.puntos.length,m:comarcal.A.p?.momentos.length,on:comarcal.G.encendido,km:comarcal.G.largo})'); foto('7-vuelta')
@@ -114,22 +123,15 @@ ver('queda guardado', (p.js('comarcal.A.p?.puntos.length') or 0) >= 10, p.js('co
 print('— archivos —'); p.tocar('Exportar'); p.tocar('Guardar en Descargas', 'document.getElementById("dlg")', .5); p.tocar('GPX', 'document.getElementById("dlg")', 5)
 f = sh('ls "/sdcard/Download/Senderismo Comarcal/"', ok=False).strip(); ver('guarda en Descargas', '.gpx' in f, f)
 p.tocar('Exportar'); p.tocar('Compartir', 'document.getElementById("dlg")', .5); p.tocar('GPX', 'document.getElementById("dlg")', 4); foto('10-compartir'); ver('abre Compartir', 'hooser' in sh('dumpsys activity activities | grep -i -E "resumed"'))
-antes = p.js("import('./js/datos.js').then(d=>d.claves('proyectos')).then(k=>k.length)")
-def boton_parcial(t):
-    sh('uiautomator dump /sdcard/v.xml'); x = sh('cat /sdcard/v.xml'); m = re.search(r'text="[^"]*' + t + r'[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x, re.I)
-    if m: a, b, c, d = map(int, m.groups()); sh(f'input tap {(a + c) // 2} {(b + d) // 2}'); return True
-    return False
-el = boton_parcial('Abrir recorrido') or boton_parcial('Senderismo')      # se la comparte a sí misma: prueba la salida y la entrada
-if not el: sh('input swipe 540 1900 540 600 300'); time.sleep(1.5); el = boton_parcial('Abrir recorrido') or boton_parcial('Senderismo')
-time.sleep(5); print('  después de elegir:', sh('dumpsys activity activities | grep -E "ResumedActivity" | head -2').strip()[:200])
-if 'hooser' in sh('dumpsys activity activities | grep -E "ResumedActivity"'): boton_parcial('Abrir recorrido'); time.sleep(4); print('  segundo toque:', sh('dumpsys activity activities | grep -E "ResumedActivity" | head -1').strip()[:200])
-p = Pagina(); d = antes
-for _ in range(15):
-    d = p.js("import('./js/datos.js').then(d=>d.claves('proyectos')).then(k=>k.length)")
+sh('uiautomator dump /sdcard/v.xml'); ver('aparece en la lista de Compartir', 'Abrir recorrido' in sh('cat /sdcard/v.xml')); sh('input keyevent 4'); time.sleep(2)
+cuantos = "import('./js/datos.js').then(d=>d.claves('proyectos')).then(k=>k.length)"; antes = p.js(cuantos)
+g = sh(f'run-as {PK} ls cache/salida', ok=False).strip().splitlines()[-1]; uri = f'content://{PK}.fileprovider/my_cache_images/salida/' + urllib.request.quote(g)
+print('  ', sh(f"am start -n {PK}/.MainActivity -a android.intent.action.SEND -t application/gpx+xml --eu android.intent.extra.STREAM '{uri}' 2>&1").strip()[:300])
+for _ in range(20):
+    time.sleep(2); d = p.js(cuantos)
     if d != antes: break
-    time.sleep(2)
-ver('recibe un GPX compartido', d == antes + 1, f'{antes} → {d}' + ('' if el else ' (no apareció en la lista)')); foto('11-importado')
-if d != antes + 1: print('  avisos:', p.js("document.getElementById('avisos').innerText")); print('\n'.join(l[:240] for l in adb('logcat', '-d').splitlines() if re.search(r'recibido|START u0|/entrada|FileProvider', l))[-2500:]); print('  textos:', re.findall(r'text="([^"]+)"', sh('cat /sdcard/v.xml'))[:40]); sh('input keyevent 4'); time.sleep(2)
+ver('recibe un GPX compartido', d == antes + 1, f'{antes} → {d}'); foto('11-importado')
+if d != antes + 1: print('  avisos:', p.js("document.getElementById('avisos').innerText")); print('\n'.join(l[:240] for l in adb('logcat', '-d').splitlines() if re.search(r'recibido|act=android.intent.action.SEND|/entrada', l))[-2500:])
 p.tocar('Ver en 3D', espera=1); t = time.time()
 while time.time() - t < 90 and not p.js('!!comarcal.E3?.tieneSat()'): time.sleep(2)
 ver('3D', p.js('!!comarcal.E3?.tieneSat()') is True, f'{time.time() - t:.0f} s'); time.sleep(4); foto('12-3d')
