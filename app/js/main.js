@@ -8,7 +8,7 @@ import*as GPS from'./gps.js';
 import{G,Guia}from'./gps.js';
 import{crearMapa,TIPOS,COL}from'./mapa2d.js';
 import{icoEl,ico}from'./iconos.js';
-import{N,PASO,cada,explicar,recibido,versionNueva}from'./nativo.js';
+import{N,PASO,cada,explicar,recibido,publicada,versionNueva}from'./nativo.js';
 import{$,h,avisar,dialogo,preguntar,llave,rango,opciones,vestir,perfil,poner}from'./ui.js';
 
 const pc=matchMedia('(min-width:900px)'),tactil=matchMedia('(pointer:coarse)').matches;
@@ -247,8 +247,8 @@ async function bajarPara(p){const T=new Traza(p.puntos,p.huso);if(await M.cubier
 /* ───────── Ajustes ───────── */
 let instalar=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalar=e;if(A.vista==='ajustes')pintarAjustes()});addEventListener('appinstalled',()=>{instalar=null});
 async function pintarAjustes(){
-  const e=await DB.espacio();if(A.vista!=='ajustes')return;const c=$('panel'),inst=matchMedia('(display-mode:standalone)').matches;poner(c,h('div.cab',{},h('h1',{},'Ajustes')),
-    !N&&/Android/.test(navigator.userAgent)&&h('div.hoja.grupo',{},h('h2',{},'App para Android'),h('p',{},'Graba con el teléfono bloqueado y prende el GPS cada tanto, para que la batería dure. Los recorridos de acá se pasan con Exportar, Proyecto con fotos.'),h('a.boton',{href:'https://github.com/Juangithub123/recorrido-Laguna/releases/latest',target:'_blank',rel:'noopener'},'Descargar la app')),
+  const e=await DB.espacio(),apk=!N&&/Android/.test(navigator.userAgent)&&await publicada();if(A.vista!=='ajustes')return;const c=$('panel'),inst=matchMedia('(display-mode:standalone)').matches;poner(c,h('div.cab',{},h('h1',{},'Ajustes')),
+    apk&&h('div.hoja.grupo',{},h('h2',{},'App para Android'),h('p',{},'Graba con el teléfono bloqueado y prende el GPS cada tanto, para que la batería dure. Los recorridos de acá se pasan con Exportar, Proyecto con fotos.'),h('a.boton',{href:apk.url},'Descargar la app')),
     N&&h('div.hoja.grupo',{},h('h2',{},'GPS y batería'),...elegirRitmo(),await avisoBateria()),
     !N&&!inst&&h('div.hoja.grupo',{},h('h2',{},'Instalar la app'),h('p',{},instalar?'Queda en tu pantalla de inicio y abre aunque no haya señal.':'Desde el menú del navegador, elegí "Instalar" o "Agregar a la pantalla de inicio". Queda como una app y abre aunque no haya señal.'),instalar&&h('button.fuerte',{style:'margin-top:12px',onclick:async()=>{instalar.prompt();await instalar.userChoice;instalar=null;pintarAjustes()}},'Instalar')),
     h('div.hoja.grupo',{},h('h2',{},'Pantalla'),opciones([['auto','Según el sol'],['dia','Día'],['noche','Noche']],ajustes.tema,v=>{ajustar('tema',v);tema()}),!N&&llave('Mantenerla encendida al grabar',GPS.puedeBloquear()?'Sin esto, la pantalla se apaga y el GPS se corta.':'Este navegador no lo permite: subí el tiempo de apagado en los ajustes del teléfono.',ajustes.pantalla,v=>ajustar('pantalla',v))),

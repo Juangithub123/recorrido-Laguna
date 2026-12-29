@@ -65,3 +65,43 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'prueba-${{ matrix.api }}', path: resultado, retention-days: 14 }
+  publicar:
+    # Firma con la clave de Juan y publica el APK. Sin los secretos CLAVE_BASE64 y CLAVE_PASS no hace nada.
+    needs: probar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      CLAVE_BASE64: ${{ secrets.CLAVE_BASE64 }}
+      CLAVE_PASS: ${{ secrets.CLAVE_PASS }}
+    steps:
+      - name: Ver si está la clave
+        id: clave
+        run: |
+          if [ -n "$CLAVE_BASE64" ] && [ -n "$CLAVE_PASS" ]; then echo "hay=si" >> $GITHUB_OUTPUT; else echo "::notice::Falta cargar CLAVE_BASE64 y CLAVE_PASS: no se publica."; fi
+      - uses: actions/checkout@v4
+        if: steps.clave.outputs.hay == 'si'
+      - uses: actions/setup-node@v4
+        if: steps.clave.outputs.hay == 'si'
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        if: steps.clave.outputs.hay == 'si'
+        with: { distribution: temurin, java-version: 21 }
+      - name: Compilar firmado
+        if: steps.clave.outputs.hay == 'si'
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+          CLAVE_ARCHIVO: ${{ runner.temp }}/clave.jks
+        run: |
+          echo "$CLAVE_BASE64" | base64 -d > "$CLAVE_ARCHIVO"
+          cd nativa && npm ci && npx cap sync android && cd android && chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+          rm "$CLAVE_ARCHIVO"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/senderismo-comarcal.apk"
+          $(ls -d $ANDROID_HOME/build-tools/36* | sort -V | tail -1)/apksigner verify --print-certs "$RUNNER_TEMP/senderismo-comarcal.apk"
+      - name: Publicar
+        if: steps.clave.outputs.hay == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "android-${{ github.run_number }}" "$RUNNER_TEMP/senderismo-comarcal.apk" --target "$GITHUB_SHA" --title "Senderismo Comarcal 1.0.${{ github.run_number }}" --notes "App para Android 8 o más nuevo. Descargá senderismo-comarcal.apk y abrilo en el teléfono."

@@ -11,5 +11,6 @@ export async function compartir(blob,nombre){await escribir(blob,nombre);await N
 export async function descargar(blob,nombre){await escribir(blob,nombre);await N.guardar({nombre,mime:blob.type});return'descargado'}
 export async function recibido(){const r=await N.recibido();if(!r.ruta)return null;const b=await(await fetch(C.convertFileSrc(r.ruta)+'?'+Date.now())).blob();return new File([b],r.nombre,{type:b.type})}
 export const aTexto=p=>p?p.map(q=>q[0].toFixed(6)+','+q[1].toFixed(6)).join(';'):'';
-/* La última versión publicada, para avisar cuando hay una nueva */
-export async function versionNueva(){try{const v=await N.version(),r=await fetch('https://juangithub123.github.io/recorrido-Laguna/app/android.json',{cache:'no-store'});const j=await r.json();return j.codigo>v.codigo?j:null}catch{return null}}
+/* La última versión publicada en GitHub. Las etiquetas son android-<número> */
+export async function publicada(){try{const r=await fetch('https://api.github.com/repos/Juangithub123/recorrido-Laguna/releases/latest');if(!r.ok)return null;const j=await r.json(),apk=j.assets.find(a=>a.name.endsWith('.apk')),c=+j.tag_name.split('-')[1];return apk&&c?{codigo:c,nombre:'1.0.'+c,url:apk.browser_download_url}:null}catch{return null}}
+export async function versionNueva(){const[v,p]=await Promise.all([N.version(),publicada()]);return p&&p.codigo>v.codigo?p:null}
