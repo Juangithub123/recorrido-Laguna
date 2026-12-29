@@ -34,7 +34,7 @@ class Pagina:
         while True:
             try: r = json.loads(s.ws.recv())
             except Exception as x:
-                print('  LA PÁGINA NO RESPONDE a', c[:80], x); print('  ', sh('top -b -n 1 -m 6 | tail -7')); print('\n'.join(l[:260] for l in adb('logcat', '-d').splitlines() if re.search(r'chromium|ANR|FATAL|lowmem|Console|sandboxed|GnssLoc|killed', l))[-5000:]); raise
+                print('  LA PÁGINA NO RESPONDE a', c[:80], x); print(adb('logcat', '-d', '-b', 'crash')[-3500:]); raise
             if r.get('id') == s.i:
                 if 'exceptionDetails' in r['result']: print('  JS', json.dumps(r['result']['exceptionDetails'])[:400])
                 return r['result']['result'].get('value')

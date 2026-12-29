@@ -180,8 +180,9 @@ public class Grabacion extends Service {
         if (!estado.equals("grabando")) return;
         if (continuo()) { medir(); return; }
         long proxima = Math.max(SystemClock.elapsedRealtime() + 3000, empezo + (l == null ? Math.max(60000, ritmo()) : ritmo()));
-        // Con "listener" es una alarma exacta que no pide permiso especial y despierta al teléfono
-        alarmas.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, proxima, "senderismo:tanda", tanda, mano);
+        // Alarma exacta que despierta al teléfono. Android 12 la condiciona a un permiso: si falta, una con unos segundos de juego
+        try { alarmas.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, proxima, "senderismo:tanda", tanda, mano); }
+        catch (SecurityException e) { alarmas.setWindow(AlarmManager.ELAPSED_REALTIME_WAKEUP, proxima, 5000, "senderismo:tanda", tanda, mano); }
     }
 
     private static String linea(String t, Location l) {
