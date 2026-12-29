@@ -7,6 +7,7 @@ export const G={estado:'quieto',puntos:[],pos:null,error:'',inicio:0,largo:0,aho
 const avisar=n=>dispatchEvent(new CustomEvent('gps',{detail:n}));
 let vigia=null,reloj=null,quieren=false,bloqueo=null,corte=0,mirando=false;
 
+let cola=Promise.resolve();
 /* ── Pantalla encendida: los navegadores cortan el GPS con la pantalla bloqueada ── */
 async function pantalla(){
   const hace=!N&&G.estado==='grabando'&&ajustes.pantalla&&document.visibilityState==='visible';
@@ -42,13 +43,13 @@ const anotar=()=>guardar('estado',{estado:G.estado,inicio:G.inicio,id:G.id,guia:
 export async function empezar(id){await vaciar('vivo');if(N)await N.empezar({intervalo:ajustes.ritmo,desvio:ajustes.desvio,sonido:ajustes.sonido,guia:aTexto(guiaPuntos)});Object.assign(G,{estado:'grabando',puntos:[],inicio:Date.now()/1000|0,largo:0,id,leidas:0,encendido:0});corte=0;await anotar();arrancar();pantalla();avisar('estado')}
 export async function pausar(){if(N){await N.pausar();await sincronizar()}G.estado='pausado';corte=2;await anotar();if(!mirando)parar();else arrancar();pantalla();avisar('estado')}
 export async function seguir(){if(N)await N.seguir();G.estado='grabando';corte=2;await anotar();arrancar();pantalla();avisar('estado')}
-export async function terminar(){if(N){await N.terminar();await N.vaciar()}const p=G.puntos;Object.assign(G,{estado:'quieto',puntos:[],largo:0,ahorro:false});await guardar('estado',null,'grabacion');mirando?arrancar():parar();pantalla();avisar('estado');return p}
+export async function terminar(){const p=G.puntos;if(N){G.estado='quieto';await cola;await N.terminar();await N.vaciar()}   // primero el estado: si no, parecería que Android cortó el servicio y lo volvería a prender
+  Object.assign(G,{estado:'quieto',puntos:[],largo:0,ahorro:false});await guardar('estado',null,'grabacion');mirando?arrancar():parar();pantalla();avisar('estado');return p}
 export const limpiarVivo=()=>vaciar('vivo');
 export function ahorrar(si){G.ahorro=si;if(G.estado==='grabando')arrancar();avisar('ahorro')}
 let guiaPuntos=null;
 export async function anotarGuia(id,puntos=null){G.guia=id;guiaPuntos=puntos;if(N)await N.ajustar({guia:aTexto(puntos)}).catch(()=>{});if(G.estado!=='quieto')await anotar()}
 /* ── App de Android: el servicio graba solo y acá se traen los puntos cuando la app está a la vista ── */
-let cola=Promise.resolve();
 export const sincronizar=()=>N?cola=cola.then(traer).catch(e=>console.error(e)):Promise.resolve();
 async function traer(){
   if(G.estado==='quieto')return;const r=await N.leer({desde:G.leidas});G.encendido=r.desde?r.encendido/Math.max(1,Date.now()/1000-r.desde):0;G.error=r.error||'';let nuevos=0;
@@ -58,7 +59,7 @@ async function traer(){
     if(!G.pos||q.t>=G.pos.t)G.pos=q;await sumar(q);nuevos++}
   if(r.lineas.length)await anotar();
   if((r.estado==='pausado'||r.estado==='grabando')&&r.estado!==G.estado){G.estado=r.estado;if(r.estado==='pausado')corte=2;await anotar();avisar('estado')}
-  if(r.estado==='parado'&&G.estado==='grabando')await N.empezar({continuar:true,intervalo:ajustes.ritmo});   // Android lo había cerrado
+  if(r.estado==='parado'&&G.estado==='grabando'&&!r.lineas.length)await N.empezar({continuar:true,intervalo:ajustes.ritmo});   // Android lo había cerrado
   avisar(G.error||!G.pos?'error':'pos')}
 if(N)N.addListener('novedad',()=>{if(document.visibilityState==='visible')sincronizar()});
 /* Si la app se cerró grabando, retoma */

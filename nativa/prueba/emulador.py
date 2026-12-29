@@ -97,7 +97,10 @@ def boton(t):
     if m: a, b, c, d = map(int, m.groups()); sh(f'input tap {(a + c) // 2} {(b + d) // 2}'); return True
     return False
 ok = boton('Marcar este punto')
-if not ok: sh('input swipe 540 700 540 1500 300'); time.sleep(1); ok = boton('Marcar este punto')
+if not ok:       # en algunas versiones la notificación viene plegada
+    x = sh('cat /sdcard/v.xml'); m = re.search(r'text="Grabando[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+    if m: a, b, c, d = map(int, m.groups()); y = (b + d) // 2; sh(f'input swipe 540 {y} 540 {y + 500} 400'); time.sleep(2); foto('6b-notificacion'); ok = boton('Marcar este punto')
+    if not ok: print('  textos:', re.findall(r'(?:text|content-desc)="([^"]+)"', sh('cat /sdcard/v.xml'))[:50])
 time.sleep(20); ver('marca un punto', any(l[0] == 'M' for l in csv()), '' if ok else 'no se vio el botón'); sh('cmd statusbar collapse')
 
 print('— volver a la app —'); sh(f'am start -n {PK}/.MainActivity'); time.sleep(9); p = Pagina(); time.sleep(5)
@@ -118,9 +121,13 @@ def boton_parcial(t):
     return False
 el = boton_parcial('Abrir recorrido') or boton_parcial('Senderismo')      # se la comparte a sí misma: prueba la salida y la entrada
 if not el: sh('input swipe 540 1900 540 600 300'); time.sleep(1.5); el = boton_parcial('Abrir recorrido') or boton_parcial('Senderismo')
-time.sleep(9); p = Pagina(); d = p.js("import('./js/datos.js').then(d=>d.claves('proyectos')).then(k=>k.length)")
+time.sleep(5); p = Pagina(); d = antes
+for _ in range(15):
+    d = p.js("import('./js/datos.js').then(d=>d.claves('proyectos')).then(k=>k.length)")
+    if d != antes: break
+    time.sleep(2)
 ver('recibe un GPX compartido', d == antes + 1, f'{antes} → {d}' + ('' if el else ' (no apareció en la lista)')); foto('11-importado')
-if d != antes + 1: print('  textos:', re.findall(r'text="([^"]+)"', sh('cat /sdcard/v.xml'))[:40]); sh('input keyevent 4'); time.sleep(2)
+if d != antes + 1: print('  avisos:', p.js("document.getElementById('avisos').innerText")); print('\n'.join(l[:240] for l in adb('logcat', '-d').splitlines() if re.search(r'recibido|entrada|Campo.*Exc|SecurityException', l))[-1500:]); print('  textos:', re.findall(r'text="([^"]+)"', sh('cat /sdcard/v.xml'))[:40]); sh('input keyevent 4'); time.sleep(2)
 p.tocar('Ver en 3D', espera=1); t = time.time()
 while time.time() - t < 90 and not p.js('!!comarcal.E3?.tieneSat()'): time.sleep(2)
 ver('3D', p.js('!!comarcal.E3?.tieneSat()') is True, f'{time.time() - t:.0f} s'); time.sleep(4); foto('12-3d')
