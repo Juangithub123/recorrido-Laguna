@@ -122,3 +122,5 @@ body{grid:1fr/84px 400px 1fr}#barra{grid-area:1/1;flex-direction:column;border-t
 .ley{display:grid;gap:7px;margin:0 0 16px;font-size:14px}.ley span{display:flex;align-items:center;gap:10px}.ley i{width:28px;height:5px;border-radius:3px;background:var(--c);box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px #0003;flex:none}
 .filtros{display:grid;gap:10px;margin-bottom:14px}.filtros input{background:var(--hoja);border:1px solid var(--linea);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}.filtros .opc{margin:0}
 .osm3{position:absolute;left:0;top:0;pointer-events:none;margin:-11px 0 0 -11px;transform:none}#pines .osm3{color:#fff;--halo:#0a1812}
+
+.estado{display:flex;gap:10px;align-items:baseline;margin-bottom:16px;font-weight:600}.estado::before{content:"";width:11px;height:11px;border-radius:50%;background:#2f9e52;flex:none}.estado.falta::before{background:#e08a00}
