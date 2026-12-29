@@ -91,7 +91,7 @@ public class Campo extends Plugin {
     }
     @PluginMethod public void pausar(PluginCall c) { orden(Grabacion.PAUSAR); c.resolve(); }
     @PluginMethod public void seguir(PluginCall c) { orden(Grabacion.SEGUIR); c.resolve(); }
-    @PluginMethod public void ajustar(PluginCall c) { configurar(c); if (Grabacion.viva) orden(Grabacion.AJUSTAR); c.resolve(); }
+    @PluginMethod public void ajustar(PluginCall c) { configurar(c); if (Grabacion.viva && !"quieto".equals(d().getString("estado", "quieto"))) orden(Grabacion.AJUSTAR); c.resolve(); }
     @PluginMethod public void terminar(PluginCall c) {
         d().edit().putString("estado", "quieto").remove("guia").commit();
         if (Grabacion.viva) getContext().startService(new Intent(getContext(), Grabacion.class).setAction(Grabacion.TERMINAR));

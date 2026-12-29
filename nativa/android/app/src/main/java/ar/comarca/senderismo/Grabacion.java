@@ -104,6 +104,8 @@ public class Grabacion extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        // una orden que llega tarde, ya terminado el recorrido: no revivir
+        if (estado.equals("quieto") && !EMPEZAR.equals(que)) { cerrar(); return START_NOT_STICKY; }
         if (EMPEZAR.equals(que)) { poner("grabando"); fuera = false; malas = 0; }
         else if (PAUSAR.equals(que) && estado.equals("grabando")) { poner("pausado"); Registro.anotar(this, "C"); }
         else if (SEGUIR.equals(que)) poner("grabando");

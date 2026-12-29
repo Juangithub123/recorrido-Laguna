@@ -32,7 +32,9 @@ class Pagina:
         s.i += 1
         s.ws.send(json.dumps({'id': s.i, 'method': 'Runtime.evaluate', 'params': {'expression': c, 'awaitPromise': True, 'returnByValue': True, 'userGesture': True}}))
         while True:
-            r = json.loads(s.ws.recv())
+            try: r = json.loads(s.ws.recv())
+            except Exception as x:
+                print('  LA PÁGINA NO RESPONDE a', c[:80], x); print('  ', sh('top -b -n 1 -m 6 | tail -7')); print('\n'.join(l[:260] for l in adb('logcat', '-d').splitlines() if re.search(r'chromium|ANR|FATAL|lowmem|Console|sandboxed|GnssLoc|killed', l))[-5000:]); raise
             if r.get('id') == s.i:
                 if 'exceptionDetails' in r['result']: print('  JS', json.dumps(r['result']['exceptionDetails'])[:400])
                 return r['result']['result'].get('value')
@@ -108,13 +110,17 @@ ver('queda guardado', (p.js('comarcal.A.p?.puntos.length') or 0) >= 10, p.js('co
 
 print('— archivos —'); p.tocar('Exportar'); p.tocar('Guardar en Descargas', 'document.getElementById("dlg")', .5); p.tocar('GPX', 'document.getElementById("dlg")', 5)
 f = sh('ls "/sdcard/Download/Senderismo Comarcal/"', ok=False).strip(); ver('guarda en Descargas', '.gpx' in f, f)
-p.tocar('Exportar'); p.tocar('Compartir', 'document.getElementById("dlg")', .5); p.tocar('GPX', 'document.getElementById("dlg")', 4); foto('10-compartir'); ver('abre Compartir', 'hooser' in sh('dumpsys activity activities | grep -i -E "resumed"')); sh('input keyevent 4'); time.sleep(2)
-i = re.search(r'_id=(\d+)', sh('content query --uri content://media/external/downloads --projection _id:_display_name', ok=False))
-if i:
-    antes = p.js("import('./js/datos.js').then(d=>d.claves('proyectos')).then(k=>k.length)")
-    sh(f'am start -a android.intent.action.VIEW -t application/gpx+xml -d content://media/external/downloads/{i[1]} --grant-read-uri-permission {PK}/.MainActivity'); time.sleep(9)
-    print('  avisos:', p.js("document.getElementById('avisos').innerText")); print('  ', '\n   '.join(l[:220] for l in adb('logcat', '-d').splitlines() if re.search(r'Campo|Capacitor/Console|_capacitor_file_|Permission Denial|SecurityException', l))[-1800:])
-    ver('abre un GPX desde otra app', (p.js("import('./js/datos.js').then(d=>d.claves('proyectos')).then(k=>k.length)") or 0) == antes + 1); foto('11-importado')
+p.tocar('Exportar'); p.tocar('Compartir', 'document.getElementById("dlg")', .5); p.tocar('GPX', 'document.getElementById("dlg")', 4); foto('10-compartir'); ver('abre Compartir', 'hooser' in sh('dumpsys activity activities | grep -i -E "resumed"'))
+antes = p.js("import('./js/datos.js').then(d=>d.claves('proyectos')).then(k=>k.length)")
+def boton_parcial(t):
+    sh('uiautomator dump /sdcard/v.xml'); x = sh('cat /sdcard/v.xml'); m = re.search(r'text="[^"]*' + t + r'[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x, re.I)
+    if m: a, b, c, d = map(int, m.groups()); sh(f'input tap {(a + c) // 2} {(b + d) // 2}'); return True
+    return False
+el = boton_parcial('Abrir recorrido') or boton_parcial('Senderismo')      # se la comparte a sí misma: prueba la salida y la entrada
+if not el: sh('input swipe 540 1900 540 600 300'); time.sleep(1.5); el = boton_parcial('Abrir recorrido') or boton_parcial('Senderismo')
+time.sleep(9); p = Pagina(); d = p.js("import('./js/datos.js').then(d=>d.claves('proyectos')).then(k=>k.length)")
+ver('recibe un GPX compartido', d == antes + 1, f'{antes} → {d}' + ('' if el else ' (no apareció en la lista)')); foto('11-importado')
+if d != antes + 1: print('  textos:', re.findall(r'text="([^"]+)"', sh('cat /sdcard/v.xml'))[:40]); sh('input keyevent 4'); time.sleep(2)
 p.tocar('Ver en 3D', espera=1); t = time.time()
 while time.time() - t < 90 and not p.js('!!comarcal.E3?.tieneSat()'): time.sleep(2)
 ver('3D', p.js('!!comarcal.E3?.tieneSat()') is True, f'{time.time() - t:.0f} s'); time.sleep(4); foto('12-3d')
