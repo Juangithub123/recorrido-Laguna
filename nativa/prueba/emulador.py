@@ -37,7 +37,7 @@ class Pagina:
                 if 'exceptionDetails' in r['result']: print('  JS', json.dumps(r['result']['exceptionDetails'])[:400])
                 return r['result']['result'].get('value')
     def tocar(s, texto, dentro='document', espera=1.0):
-        r = s.js(f"(()=>{{const b=[...{dentro}.querySelectorAll('button')].filter(b=>b.checkVisibility()).find(b=>b.textContent.trim().startsWith({json.dumps(texto)})||b.getAttribute('aria-label')==={json.dumps(texto)});b?.click();return !!b}})()")
+        r = s.js(f"(()=>{{const b=[...{dentro}.querySelectorAll('button')].filter(b=>b.offsetParent||b.getClientRects().length).find(b=>b.textContent.trim().startsWith({json.dumps(texto)})||b.getAttribute('aria-label')==={json.dumps(texto)});b?.click();return !!b}})()")
         if not r: print('  no encontré el botón', texto)
         time.sleep(espera); return r
 
@@ -60,7 +60,7 @@ print(adb('install', '-r', '-g', sys.argv[1], t=180).strip())
 threading.Thread(target=caminar, daemon=True).start()
 sh(f'am start -n {PK}/.MainActivity'); time.sleep(8)
 p = Pagina(); print('WebView', p.js('navigator.userAgent')); ver('modo nativo', p.js('comarcal.G.nativo') is True)
-foto('1-inicio'); p.tocar('Abrir el ejemplo', espera=4); foto('2-detalle')
+foto('1-inicio'); print('márgenes:', p.js("(()=>{const r=e=>{const b=document.querySelector(e).getBoundingClientRect();return [b.top,b.bottom].map(Math.round)},s=getComputedStyle(document.documentElement);return JSON.stringify({alto:innerHeight,ancho:innerWidth,arriba:s.getPropertyValue('--safe-area-inset-top'),abajo:s.getPropertyValue('--safe-area-inset-bottom'),barra:r('#barra'),titulo:r('h1'),desborda:document.documentElement.scrollWidth})})()")); p.tocar('Abrir el ejemplo', espera=4); foto('2-detalle')
 print('video:', p.js("(async()=>{if(!window.VideoEncoder)return 'sin VideoEncoder';const r=[];for(const c of ['avc1.640028','avc1.42001f','vp09.00.40.08'])r.push(c+' '+(await VideoEncoder.isConfigSupported({codec:c,width:1280,height:720,framerate:30,bitrate:6e6})).supported);return r.join()})()"))
 p.tocar('Seguir como guía', espera=4); foto('3-guia')
 p.tocar('Grabar recorrido', espera=6); foto('4-empezar')
@@ -100,7 +100,7 @@ time.sleep(20); ver('marca un punto', any(l[0] == 'M' for l in csv()), '' if ok 
 
 print('— volver a la app —'); sh(f'am start -n {PK}/.MainActivity'); time.sleep(9); p = Pagina(); time.sleep(5)
 e = p.js('({e:comarcal.G.estado,n:comarcal.G.puntos.length,m:comarcal.A.p?.momentos.length,on:comarcal.G.encendido,km:comarcal.G.largo})'); foto('7-vuelta')
-ver('recupera todo', e and e['e'] == 'grabando' and e['n'] >= 10, json.dumps(e)); ver('el punto marcado aparece', e and (e['m'] or 0) >= 1)
+ver('recupera todo', e and e['e'] == 'grabando' and e['n'] >= 10, json.dumps(e)); ver('el punto marcado aparece', e and (e.get('m') or 0) >= 1)
 p.tocar('Ahorro de energía', espera=2); foto('8-ahorro'); p.tocar('Listo', 'document.getElementById("dlg")')
 p.tocar('Pausar', espera=3); a = len(csv()); time.sleep(30); ver('la pausa no graba', len([l for l in csv()[a:] if l[0] == 'P']) == 0); p.tocar('Seguir grabando', espera=25)
 p.tocar('Terminar', espera=1); p.tocar('Terminar y guardar', 'document.getElementById("dlg")', 6); foto('9-terminado')
@@ -113,6 +113,7 @@ i = re.search(r'_id=(\d+)', sh('content query --uri content://media/external/dow
 if i:
     antes = p.js("import('./js/datos.js').then(d=>d.claves('proyectos')).then(k=>k.length)")
     sh(f'am start -a android.intent.action.VIEW -t application/gpx+xml -d content://media/external/downloads/{i[1]} --grant-read-uri-permission {PK}/.MainActivity'); time.sleep(9)
+    print('  avisos:', p.js("document.getElementById('avisos').innerText")); print('  ', '\n   '.join(l[:220] for l in adb('logcat', '-d').splitlines() if re.search(r'Campo|Capacitor/Console|_capacitor_file_|Permission Denial|SecurityException', l))[-1800:])
     ver('abre un GPX desde otra app', (p.js("import('./js/datos.js').then(d=>d.claves('proyectos')).then(k=>k.length)") or 0) == antes + 1); foto('11-importado')
 p.tocar('Ver en 3D', espera=1); t = time.time()
 while time.time() - t < 90 and not p.js('!!comarcal.E3?.tieneSat()'): time.sleep(2)
