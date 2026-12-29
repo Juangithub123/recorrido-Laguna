@@ -55,7 +55,7 @@ export async function dibujarRelieve(cv,z,x,y,{sombra,curvas,fondo}){
       else{const w=v>0?255:0;d.data[o]=d.data[o+1]=d.data[o+2]=w;d.data[o+3]=Math.abs(v)*S*(v>0?120:235)}}
     q.putImageData(d,0,0);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(c,0,0,256,256)}
   const P=PASO(z);if(!P||!curvas)return true;
-  const A=fondo?.45+curvas/182:curvas/100,h=256/n,claro=!fondo,noche=fondo==='noche',fina=claro?`rgba(255,238,205,${A*.55})`:noche?`rgba(214,170,120,${A*.45})`:`rgba(150,92,44,${A*.6})`,gruesa=claro?`rgba(255,238,205,${A*.95})`:noche?`rgba(224,180,130,${A*.85})`:`rgba(140,80,34,${A})`;
+  const A=fondo?.45+curvas/182:curvas/130,h=256/n,claro=!fondo,noche=fondo==='noche',fina=claro?`rgba(255,238,205,${A*.55})`:noche?`rgba(214,170,120,${A*.45})`:`rgba(150,92,44,${A*.6})`,gruesa=claro?`rgba(255,238,205,${A*.95})`:noche?`rgba(224,180,130,${A*.85})`:`rgba(140,80,34,${A})`;
   const seg={0:[],1:[]};
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const p=(j+1)*m+i+1,a=E[p],b=E[p+1],c=E[p+m+1],d=E[p+m],lo=Math.min(a,b,c,d),hi=Math.max(a,b,c,d);if(!(hi-lo<2000))continue;
     for(let e=Math.ceil(lo/P[0])*P[0];e<=hi;e+=P[0]){if(e<=0)continue;const X=[];const cruza=(u,v,x0,y0,x1,y1)=>{if((u<e)!==(v<e)){const t=(e-u)/(v-u);X.push([(i+x0+(x1-x0)*t)*h,(j+y0+(y1-y0)*t)*h])}};
