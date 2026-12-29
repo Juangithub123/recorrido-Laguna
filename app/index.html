@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="dia">
+<head>
+<meta charset="utf-8">
+<title>Senderismo Comarcal</title>
+<meta name="description" content="Registrá tus recorridos de montaña, guardá mapas para usarlos sin señal y mirá la salida en 3D. Todo queda en tu dispositivo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef2ee">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' blob: data:;media-src 'self' blob:;worker-src 'self' blob:;connect-src 'self' blob: https://server.arcgisonline.com https://tiles.maps.eox.at https://s3.amazonaws.com https://overpass-api.de https://overpass.private.coffee;object-src 'none';base-uri 'none';form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="iconos/icono-192.png">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body data-vista="lista">
+<nav id="barra" aria-label="Secciones">
+  <button data-ir="lista" data-i="lista">Recorridos</button>
+  <button data-ir="mapa" data-i="mapa">Mapa</button>
+  <button data-ir="tres" data-i="monte">3D</button>
+  <button data-ir="zonas" data-i="bajar">Sin señal</button>
+  <button data-ir="ajustes" data-i="ajustes">Ajustes</button>
+</nav>
+<aside id="panel" aria-live="off"></aside>
+<main id="escenario">
+  <section id="v-mapa" aria-label="Mapa">
+    <div id="mapa"></div>
+    <div id="arriba">
+      <div id="guia" role="status" hidden><span id="g-flecha"></span><div><b id="g-1"></b><span id="g-2"></span></div><button id="g-x" class="plano" aria-label="Dejar de seguir la guía" data-i="cerrar"></button></div>
+      <p id="nota-mapa" role="status" hidden></p>
+    </div>
+    <div class="botones">
+      <button id="b-capas" data-i="capas" aria-expanded="false">Capas</button>
+      <button id="b-base" data-i="mapa">Satélite</button>
+      <button id="b-yo" data-i="ubicar" aria-pressed="false">Ubicarme</button>
+      <button id="b-tr" data-i="mirador" hidden>Recorrido</button>
+    </div>
+    <div id="campo"></div><div id="ficha" class="hoja" hidden></div>
+    <div id="marco" hidden><div id="recuadro"></div><div id="marco-pie" class="hoja"><label>Nombre<input id="z-nombre" maxlength="50" autocomplete="off"></label><p id="z-info"></p><div class="fila"><button id="z-no">Cancelar</button><button id="z-si" class="fuerte">Descargar</button></div></div></div>
+    <div id="elegir" class="hoja" hidden><p></p><button>Cancelar</button></div>
+  </section>
+  <section id="v-tres" aria-label="Vista 3D">
+    <div id="tres"><div id="pines"></div><div id="aqui" hidden></div>
+      <div class="botones">
+        <button id="t-capas" data-i="capas" aria-expanded="false">Capas</button>
+        <button id="t-seguir" data-i="ubicar" aria-pressed="false">Seguir</button>
+        <button id="t-todo" data-i="monte">Ver todo</button>
+        <button id="t-marcas" data-i="nota" aria-pressed="true">Marcas</button>
+        <button id="t-video" data-i="video">Video</button>
+      </div>
+      <p id="t-aviso" role="status"></p><div id="t-credito"></div>
+    </div>
+    <div id="linea" hidden>
+      <div id="lectura"><div id="hora"></div><dl><div><dt>Altitud</dt><dd id="r-alt"></dd></div><div><dt>Recorrido</dt><dd id="r-dist"></dd></div><div><dt>Ritmo</dt><dd id="r-vel"></dd></div></dl><div class="fila"><button id="t-rap" aria-label="Velocidad"></button><button id="t-play" class="fuerte">Recorrer</button></div></div>
+      <div id="perfil"><svg aria-hidden="true"></svg><input type="range" min="0" step="any" value="0" aria-label="Momento del recorrido"></div>
+      <div id="tira"></div>
+    </div>
+  </section>
+  <div id="pop" class="hoja" hidden></div>
+</main>
+<div id="ahorro" hidden></div>
+<div id="avisos" role="status"></div>
+<dialog id="dlg"></dialog>
+<div id="visor" role="dialog" aria-label="Foto" hidden><div id="v-caja"></div><div id="v-pie"></div></div>
+<input type="file" id="archivo" hidden><input type="file" id="camara" accept="image/*" capture="environment" hidden>
+<script src="lib/leaflet.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
